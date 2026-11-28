@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>COSMOS — 3D Interactive Galaxy | meetshan.me</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Ambient Nebula Backdrop -->
+  <div class="nebula-backdrop" id="nebulaBackdrop"></div>
+
+  <!-- WebGL 3D Canvas -->
+  <canvas id="cosmosCanvas"></canvas>
+
+  <!-- Minimalist HUD Overlay -->
+  <div class="ui-layer" id="uiLayer">
+    <!-- Top Bar -->
+    <header class="top-bar">
+      <div class="brand">
+        <span class="pulse-dot"></span>
+        <span class="brand-name">MEETSHAN</span>
+        <span class="brand-sep">/</span>
+        <span class="brand-sub">COSMOS 3D</span>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" id="autoRotateBtn" title="自动旋转开关" aria-label="自动旋转">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
+            <path d="M21 3v5h-5"/>
+          </svg>
+          <span>旋转</span>
+        </button>
+        <button class="icon-btn" id="zenBtn" title="纯净全屏模式" aria-label="纯净模式">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+            <circle cx="12" cy="12" r="3"/>
+          </svg>
+          <span>纯净</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Center Subtle Title (pointer-events: none) -->
+    <div class="hero-overlay">
+      <p class="eyebrow" id="modeLabel">01 / SPIRAL GALAXY</p>
+      <h1 class="hero-title" id="heroTitle">深空星系</h1>
+      <p class="hero-caption">32,000 实时 GPU 渲染粒子 · 拖拽旋转 · 点击释放引力脉冲</p>
+    </div>
+
+    <!-- Bottom Floating Dock -->
+    <footer class="bottom-dock">
+      <!-- Shape Switcher -->
+      <div class="dock-group" id="shapeSwitcher">
+        <button class="dock-btn active" data-shape="0">螺旋星系</button>
+        <button class="dock-btn" data-shape="1">黑洞视界</button>
+        <button class="dock-btn" data-shape="2">量子星环</button>
+      </div>
+
+      <div class="dock-divider"></div>
+
+      <!-- Palette Switcher -->
+      <div class="palette-group" id="paletteSwitcher">
+        <button class="swatch active" data-palette="0" style="--c1:#fff6e5;--c2:#4f9cff;--c3:#7c3aed" title="深空极光"></button>
+        <button class="swatch" data-palette="1" style="--c1:#fff8dc;--c2:#f59e0b;--c3:#dc2626" title="鎏金超新星"></button>
+        <button class="swatch" data-palette="2" style="--c1:#e0f2fe;--c2:#2dd4bf;--c3:#3b82f6" title="冰川星云"></button>
+      </div>
+    </footer>
+
+    <!-- Subtle Hint -->
+    <div class="corner-hint">拖拽旋转视角 · 滚轮缩放 · 点击星爆</div>
+  </div>
+
+  <!-- Exit Zen Mode Floating Pill -->
+  <button class="exit-zen hidden" id="exitZenBtn">显示控制栏</button>
+
+  <script src="script.js"></script>
+</body>
+</html>

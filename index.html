@@ -1,79 +1,465 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="obsidian">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>COSMOS — 3D Interactive Galaxy | meetshan.me</title>
-  <link rel="stylesheet" href="style.css" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AETHER · 曜境 — 3D 雕塑空间交互美学</title>
+  <meta name="description" content="AETHER 曜境：实时 WebGL2 光线步进 3D 雕塑、物理材质折射与空间交互体验。" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@300;400&family=Noto+Serif+SC:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- Ambient Nebula Backdrop -->
-  <div class="nebula-backdrop" id="nebulaBackdrop"></div>
-
-  <!-- WebGL 3D Canvas -->
-  <canvas id="cosmosCanvas"></canvas>
-
-  <!-- Minimalist HUD Overlay -->
-  <div class="ui-layer" id="uiLayer">
-    <!-- Top Bar -->
-    <header class="top-bar">
-      <div class="brand">
-        <span class="pulse-dot"></span>
-        <span class="brand-name">MEETSHAN</span>
-        <span class="brand-sep">/</span>
-        <span class="brand-sub">COSMOS 3D</span>
+  <!-- Editorial Opening Curtain -->
+  <div class="preloader" id="preloader" aria-hidden="true">
+    <div class="preloader-inner">
+      <div class="preloader-mark">
+        <span class="preloader-sigil"></span>
+        <span class="preloader-brand">AETHER · ATELIER</span>
       </div>
-      <div class="top-actions">
-        <button class="icon-btn" id="autoRotateBtn" title="自动旋转开关" aria-label="自动旋转">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
-            <path d="M21 3v5h-5"/>
-          </svg>
-          <span>旋转</span>
-        </button>
-        <button class="icon-btn" id="zenBtn" title="纯净全屏模式" aria-label="纯净模式">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-            <circle cx="12" cy="12" r="3"/>
-          </svg>
-          <span>纯净</span>
-        </button>
+      <div class="preloader-bar-wrap">
+        <div class="preloader-bar" id="preloaderBar"></div>
       </div>
-    </header>
-
-    <!-- Center Subtle Title (pointer-events: none) -->
-    <div class="hero-overlay">
-      <p class="eyebrow" id="modeLabel">01 / SPIRAL GALAXY</p>
-      <h1 class="hero-title" id="heroTitle">深空星系</h1>
-      <p class="hero-caption">32,000 实时 GPU 渲染粒子 · 拖拽旋转 · 点击释放引力脉冲</p>
+      <div class="preloader-meta">
+        <span>INITIALIZING SPATIAL OPTICS</span>
+        <span class="preloader-count" id="preloaderCount">00</span>
+      </div>
     </div>
-
-    <!-- Bottom Floating Dock -->
-    <footer class="bottom-dock">
-      <!-- Shape Switcher -->
-      <div class="dock-group" id="shapeSwitcher">
-        <button class="dock-btn active" data-shape="0">螺旋星系</button>
-        <button class="dock-btn" data-shape="1">黑洞视界</button>
-        <button class="dock-btn" data-shape="2">量子星环</button>
-      </div>
-
-      <div class="dock-divider"></div>
-
-      <!-- Palette Switcher -->
-      <div class="palette-group" id="paletteSwitcher">
-        <button class="swatch active" data-palette="0" style="--c1:#fff6e5;--c2:#4f9cff;--c3:#7c3aed" title="深空极光"></button>
-        <button class="swatch" data-palette="1" style="--c1:#fff8dc;--c2:#f59e0b;--c3:#dc2626" title="鎏金超新星"></button>
-        <button class="swatch" data-palette="2" style="--c1:#e0f2fe;--c2:#2dd4bf;--c3:#3b82f6" title="冰川星云"></button>
-      </div>
-    </footer>
-
-    <!-- Subtle Hint -->
-    <div class="corner-hint">拖拽旋转视角 · 滚轮缩放 · 点击星爆</div>
   </div>
 
-  <!-- Exit Zen Mode Floating Pill -->
-  <button class="exit-zen hidden" id="exitZenBtn">显示控制栏</button>
+  <!-- Fixed 3D Viewport Stage (Layer 1: WebGL2 Raymarched PBR Sculpture + Layer 2: Synced 3D Spatial Particles) -->
+  <div class="stage-fixed" id="stageFixed">
+    <canvas id="webglCanvas" aria-label="实时三维雕塑渲染画布"></canvas>
+    <canvas id="overlayCanvas" aria-hidden="true"></canvas>
+    <div class="film-grain" aria-hidden="true"></div>
+    <div class="stage-vignette" aria-hidden="true"></div>
+  </div>
 
-  <script src="script.js"></script>
+  <!-- Custom Precision Cursor (Pointer Devices) -->
+  <div class="cursor-dot" id="cursorDot" aria-hidden="true"></div>
+  <div class="cursor-ring" id="cursorRing" aria-hidden="true">
+    <span class="cursor-label" id="cursorLabel"></span>
+  </div>
+
+  <!-- Architectural Top Navigation -->
+  <header class="site-header" id="siteHeader">
+    <a href="#hero" class="brand" data-cursor="HOME">
+      <span class="brand-emblem" aria-hidden="true">
+        <svg viewBox="0 0 28 28" width="24" height="24" fill="none">
+          <circle cx="14" cy="14" r="11.5" stroke="currentColor" stroke-width="1" stroke-opacity="0.45" />
+          <ellipse cx="14" cy="14" rx="11.5" ry="4.8" transform="rotate(-32 14 14)" stroke="currentColor" stroke-width="1.2" />
+          <circle cx="14" cy="14" r="2.2" fill="currentColor" />
+        </svg>
+      </span>
+      <span class="brand-text">
+        <span class="brand-name">AETHER</span>
+        <span class="brand-sub">曜境空间实验室</span>
+      </span>
+    </a>
+
+    <nav class="main-nav" aria-label="页面章节导航">
+      <a href="#hero" class="nav-link active" data-section="0">
+        <span class="nav-idx">01</span>
+        <span>序章</span>
+      </a>
+      <a href="#forms" class="nav-link" data-section="1">
+        <span class="nav-idx">02</span>
+        <span>形态</span>
+      </a>
+      <a href="#optics" class="nav-link" data-section="2">
+        <span class="nav-idx">03</span>
+        <span>光学</span>
+      </a>
+      <a href="#gallery" class="nav-link" data-section="3">
+        <span class="nav-idx">04</span>
+        <span>展厅</span>
+      </a>
+    </nav>
+
+    <div class="header-actions">
+      <div class="telemetry-pill" title="实时渲染帧率与三维摄像机方位角">
+        <span class="live-dot"></span>
+        <span class="mono-val" id="fpsReadout">60 FPS</span>
+        <span class="sep">/</span>
+        <span class="mono-val" id="angleReadout">000°</span>
+      </div>
+
+      <button class="icon-pill" id="audioToggle" type="button" aria-pressed="false" data-cursor="SOUND" title="开启或关闭空间环境音景">
+        <span class="audio-bars" aria-hidden="true">
+          <i></i><i></i><i></i>
+        </span>
+        <span class="pill-text" id="audioLabel">声景</span>
+      </button>
+
+      <button class="icon-pill" id="zenToggle" type="button" aria-pressed="false" data-cursor="ZEN" title="隐藏文字，进入全屏沉浸式三维展厅 (快捷键 Z)">
+        <svg viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+          <path d="M2.5 6V2.5H6M12 2.5h3.5V6M15.5 12v3.5H12M6 15.5H2.5V12" />
+        </svg>
+        <span class="pill-text">纯净展厅</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Vertical Chapter Progress Rail -->
+  <aside class="chapter-rail" id="chapterRail" aria-label="章节进度">
+    <div class="rail-track">
+      <div class="rail-fill" id="railFill"></div>
+    </div>
+    <div class="rail-dots">
+      <button class="rail-dot active" data-target="#hero" aria-label="跳转到序章"></button>
+      <button class="rail-dot" data-target="#forms" aria-label="跳转到雕塑形态"></button>
+      <button class="rail-dot" data-target="#optics" aria-label="跳转到材质与光学"></button>
+      <button class="rail-dot" data-target="#gallery" aria-label="跳转到自由展厅"></button>
+    </div>
+    <span class="rail-code" id="railCode">01 / 04</span>
+  </aside>
+
+  <!-- Main Editorial Content Flow -->
+  <main class="content-flow" id="contentFlow">
+    <!-- CHAPTER 01: HERO STAGE -->
+    <section class="section section-hero" id="hero" data-chapter="0">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow-row reveal-up">
+            <span class="eyebrow-line"></span>
+            <span class="eyebrow-text">COLLECTION 2026 · REAL-TIME WEBGL2 RAYMARCHING</span>
+          </div>
+
+          <h1 class="hero-title">
+            <span class="title-line reveal-up" style="--d: 0.08s">光影塑形，</span>
+            <span class="title-line title-accent reveal-up" style="--d: 0.16s">
+              <em>空间成诗</em>
+            </span>
+          </h1>
+
+          <p class="hero-lead reveal-up" style="--d: 0.24s">
+            以实时光线步进与物理光学着色构筑悬浮三维雕塑。每一次拖拽、凝视与滚动，都在微米级折射与漫反射之间重塑空间质感。
+          </p>
+
+          <div class="hero-cta-row reveal-up" style="--d: 0.32s">
+            <button class="btn-primary magnetic" id="exploreBtn" type="button" data-cursor="EXPLORE">
+              <span class="btn-bg"></span>
+              <span class="btn-label">探索三维形态</span>
+              <svg viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+                <path d="M4 9h10M9.5 4.5L14 9l-4.5 4.5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </button>
+
+            <button class="btn-ghost magnetic" id="enterGalleryBtn" type="button" data-cursor="3D">
+              <span>进入自由展厅</span>
+            </button>
+          </div>
+
+          <!-- Spatial Telemetry Bento Strip -->
+          <div class="hero-metrics reveal-up" style="--d: 0.4s">
+            <div class="metric-card tilt-card" data-cursor="INSPECT">
+              <div class="card-glow"></div>
+              <span class="metric-label">当前雕塑</span>
+              <strong class="metric-value" id="heroFormName">液态莫比乌斯</strong>
+              <span class="metric-sub" id="heroFormCode">FORM 01 · TORUS RIBBON</span>
+            </div>
+
+            <div class="metric-card tilt-card" data-cursor="INSPECT">
+              <div class="card-glow"></div>
+              <span class="metric-label">光学介质</span>
+              <strong class="metric-value" id="heroMaterialName">曜石鎏金</strong>
+              <span class="metric-sub" id="heroIorValue">IOR 1.52 · 3800K STUDIO</span>
+            </div>
+
+            <div class="metric-card tilt-card" data-cursor="DRAG">
+              <div class="card-glow"></div>
+              <span class="metric-label">交互姿态</span>
+              <strong class="metric-value">360° 自由环绕</strong>
+              <span class="metric-sub">拖拽旋转 · 点击激发光波</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right side intentionally kept airy to frame the live 3D sculpture -->
+        <div class="hero-stage-hint" aria-hidden="true">
+          <div class="orbit-badge">
+            <span class="orbit-icon"></span>
+            <span>DRAG TO ORBIT · CLICK TO PULSE</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="scroll-cue" id="scrollCue">
+        <span class="scroll-cue-text">SCROLL TO MORPH</span>
+        <span class="scroll-cue-line"><i></i></span>
+      </div>
+    </section>
+
+    <!-- CHAPTER 02: SCULPTURAL FORMS -->
+    <section class="section section-forms" id="forms" data-chapter="1">
+      <div class="container split-layout">
+        <div class="panel-column">
+          <div class="section-head">
+            <span class="section-kicker">02 / KINETIC MORPHOLOGY</span>
+            <h2 class="section-title">四重雕塑拓扑，<br />无缝实时演进</h2>
+            <p class="section-desc">
+              基于有向距离场（Signed Distance Field）连续混合算法，四种高定工业雕塑形态可在三维空间中以液态张力平滑形变。
+            </p>
+          </div>
+
+          <div class="form-selector-list" id="formSelectorList" role="tablist" aria-label="三维雕塑形态选择">
+            <button class="form-item active" type="button" role="tab" aria-selected="true" data-form="0" data-cursor="MORPH">
+              <div class="form-item-top">
+                <span class="form-num">01</span>
+                <div class="form-titles">
+                  <span class="form-cn">液态莫比乌斯</span>
+                  <span class="form-en">OBSIDIAN MÖBIUS</span>
+                </div>
+                <span class="form-arrow">↗</span>
+              </div>
+              <p class="form-brief">连续扭转的三维雕塑环带包裹悬浮核心，随表面微谐波流转出柔滑高光。</p>
+            </button>
+
+            <button class="form-item" type="button" role="tab" aria-selected="false" data-form="1" data-cursor="MORPH">
+              <div class="form-item-top">
+                <span class="form-num">02</span>
+                <div class="form-titles">
+                  <span class="form-cn">棱镜悬浮星核</span>
+                  <span class="form-en">PRISM MONOLITH</span>
+                </div>
+                <span class="form-arrow">↗</span>
+              </div>
+              <p class="form-brief">微倒角多面晶体悬浮于双轴精密钛环之中，在切面间折映细腻光谱色散。</p>
+            </button>
+
+            <button class="form-item" type="button" role="tab" aria-selected="false" data-form="2" data-cursor="MORPH">
+              <div class="form-item-top">
+                <span class="form-num">03</span>
+                <div class="form-titles">
+                  <span class="form-cn">磁流体谐波球</span>
+                  <span class="form-en">FERROFLUID ORB</span>
+                </div>
+                <span class="form-arrow">↗</span>
+              </div>
+              <p class="form-brief">受声学驻波与指针磁场牵引的液态金属球体，环绕卫星液滴可平滑融汇分离。</p>
+            </button>
+
+            <button class="form-item" type="button" role="tab" aria-selected="false" data-form="3" data-cursor="MORPH">
+              <div class="form-item-top">
+                <span class="form-num">04</span>
+                <div class="form-titles">
+                  <span class="form-cn">精密天体陀螺</span>
+                  <span class="form-en">CHRONO GYROSCOPE</span>
+                </div>
+                <span class="form-arrow">↗</span>
+              </div>
+              <p class="form-brief">致敬高级制表双轴陀飞轮架构，三层倒角金属环以黄金比例交错运转。</p>
+            </button>
+          </div>
+
+          <div class="spec-strip">
+            <div class="spec-cell">
+              <span class="spec-k">CURVATURE</span>
+              <span class="spec-v" id="specCurvature">G² CONTINUOUS</span>
+            </div>
+            <div class="spec-cell">
+              <span class="spec-k">SYMMETRY</span>
+              <span class="spec-v" id="specSymmetry">C₃ TWISTED</span>
+            </div>
+            <div class="spec-cell">
+              <span class="spec-k">SHADING</span>
+              <span class="spec-v" id="specShading">PBR + FRESNEL</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="spacer-column" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 03: MATERIALS & REAL-TIME OPTICS LAB -->
+    <section class="section section-optics" id="optics" data-chapter="2">
+      <div class="container split-layout split-reversed">
+        <div class="spacer-column" aria-hidden="true"></div>
+
+        <div class="panel-column">
+          <div class="section-head">
+            <span class="section-kicker">03 / MATERIALITY &amp; STUDIO OPTICS</span>
+            <h2 class="section-title">物理材质与<br />实时布光实验室</h2>
+            <p class="section-desc">
+              模拟摄影棚多柔光箱 HDRI 环境反射与菲涅尔色散。切换四大高定材质主题，或微调光学滑块实时雕琢三维光影。
+            </p>
+          </div>
+
+          <!-- 4 Curated Luxury Material Cards with 3D Tilt -->
+          <div class="material-grid" id="materialGrid">
+            <button class="material-card tilt-card active" type="button" data-theme-choice="obsidian" data-cursor="APPLY">
+              <div class="card-glow"></div>
+              <div class="swatch-orb swatch-obsidian"></div>
+              <div class="mat-meta">
+                <strong>曜石鎏金</strong>
+                <span>OBSIDIAN GOLD</span>
+              </div>
+              <span class="mat-tag">3800K</span>
+            </button>
+
+            <button class="material-card tilt-card" type="button" data-theme-choice="titanium" data-cursor="APPLY">
+              <div class="card-glow"></div>
+              <div class="swatch-orb swatch-titanium"></div>
+              <div class="mat-meta">
+                <strong>液态钛银</strong>
+                <span>LIQUID TITANIUM</span>
+              </div>
+              <span class="mat-tag">6500K</span>
+            </button>
+
+            <button class="material-card tilt-card" type="button" data-theme-choice="amber" data-cursor="APPLY">
+              <div class="card-glow"></div>
+              <div class="swatch-orb swatch-amber"></div>
+              <div class="mat-meta">
+                <strong>琥珀琉璃</strong>
+                <span>SMOKED AMBER</span>
+              </div>
+              <span class="mat-tag">2700K</span>
+            </button>
+
+            <button class="material-card tilt-card" type="button" data-theme-choice="porcelain" data-cursor="APPLY">
+              <div class="card-glow"></div>
+              <div class="swatch-orb swatch-porcelain"></div>
+              <div class="mat-meta">
+                <strong>美术馆白瓷</strong>
+                <span>GALLERY PORCELAIN</span>
+              </div>
+              <span class="mat-tag">LIGHT</span>
+            </button>
+          </div>
+
+          <!-- Precision Tactile Studio Console -->
+          <div class="optics-console tilt-card">
+            <div class="card-glow"></div>
+            <div class="console-header">
+              <span class="console-title">OPTICS STUDIO DECK</span>
+              <button class="console-reset" id="resetOpticsBtn" type="button" data-cursor="RESET">恢复默认参数</button>
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-row">
+                <label for="sliderSheen">镜面光泽度 <small>SPECULAR SHEEN</small></label>
+                <span class="slider-val" id="valSheen">82%</span>
+              </div>
+              <input id="sliderSheen" class="lux-range" type="range" min="15" max="100" value="82" />
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-row">
+                <label for="sliderDispersion">棱镜色散强度 <small>CHROMATIC DISPERSION</small></label>
+                <span class="slider-val" id="valDispersion">58%</span>
+              </div>
+              <input id="sliderDispersion" class="lux-range" type="range" min="0" max="100" value="58" />
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-row">
+                <label for="sliderEnergy">形态谐波张力 <small>HARMONIC ENERGY</small></label>
+                <span class="slider-val" id="valEnergy">48%</span>
+              </div>
+              <input id="sliderEnergy" class="lux-range" type="range" min="0" max="100" value="48" />
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-row">
+                <label for="sliderTempo">动力学转速 <small>KINETIC TEMPO</small></label>
+                <span class="slider-val" id="valTempo">45%</span>
+              </div>
+              <input id="sliderTempo" class="lux-range" type="range" min="0" max="100" value="45" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER 04: FULL INTERACTIVE GALLERY -->
+    <section class="section section-gallery" id="gallery" data-chapter="3">
+      <div class="container gallery-layout">
+        <div class="gallery-header">
+          <span class="section-kicker">04 / INTERACTIVE SANCTUARY</span>
+          <h2 class="gallery-title">自由交互展厅</h2>
+          <p class="gallery-sub">拖拽任意视角细赏光影折变 · 点击雕塑激发能量涟漪 · 一键定格高清艺术静帧</p>
+        </div>
+
+        <div class="gallery-bottom">
+          <!-- Floating Precision Studio Dock -->
+          <div class="studio-dock" id="studioDock" role="toolbar" aria-label="展厅快捷控制栏">
+            <div class="dock-segment" aria-label="快捷切换形态">
+              <button class="dock-chip active" data-dock-form="0" type="button">01 莫比乌斯</button>
+              <button class="dock-chip" data-dock-form="1" type="button">02 棱镜星核</button>
+              <button class="dock-chip" data-dock-form="2" type="button">03 磁流体</button>
+              <button class="dock-chip" data-dock-form="3" type="button">04 陀螺仪</button>
+            </div>
+
+            <div class="dock-divider" aria-hidden="true"></div>
+
+            <div class="dock-swatches" aria-label="快捷切换材质">
+              <button class="dock-swatch swatch-obsidian active" data-dock-theme="obsidian" type="button" title="曜石鎏金" aria-label="曜石鎏金"></button>
+              <button class="dock-swatch swatch-titanium" data-dock-theme="titanium" type="button" title="液态钛银" aria-label="液态钛银"></button>
+              <button class="dock-swatch swatch-amber" data-dock-theme="amber" type="button" title="琥珀琉璃" aria-label="琥珀琉璃"></button>
+              <button class="dock-swatch swatch-porcelain" data-dock-theme="porcelain" type="button" title="美术馆白瓷" aria-label="美术馆白瓷"></button>
+            </div>
+
+            <div class="dock-divider" aria-hidden="true"></div>
+
+            <div class="dock-actions">
+              <button class="dock-icon-btn active" id="autoOrbitBtn" type="button" title="开启或暂停自动缓慢旋转">
+                <svg viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4">
+                  <path d="M14.5 9a5.5 5.5 0 1 1-1.6-3.9M14.5 3.5v2.2h-2.2" stroke-linecap="round" stroke-linejoin="round" />
+                </svg>
+                <span>自转</span>
+              </button>
+
+              <button class="dock-icon-btn" id="pulseBtn" type="button" title="激发三维光波脉冲 (快捷键 Space)">
+                <svg viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4">
+                  <circle cx="9" cy="9" r="2.5" />
+                  <circle cx="9" cy="9" r="6.5" stroke-dasharray="2.5 2.5" />
+                </svg>
+                <span>光波</span>
+              </button>
+
+              <button class="dock-icon-btn" id="snapshotBtn" type="button" title="导出当前三维雕塑高清 PNG 静帧">
+                <svg viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4">
+                  <path d="M3 6.2A1.7 1.7 0 0 1 4.7 4.5h1.5l1-1.5h3.6l1 1.5h1.5A1.7 1.7 0 0 1 15 6.2v6.6a1.7 1.7 0 0 1-1.7 1.7H4.7A1.7 1.7 0 0 1 3 12.8V6.2Z" />
+                  <circle cx="9" cy="9.5" r="2.4" />
+                </svg>
+                <span>定格</span>
+              </button>
+            </div>
+          </div>
+
+          <footer class="site-footer">
+            <span>AETHER SPATIAL DESIGN ATELIER · ZERO-DEPENDENCY WEBGL2 PBR</span>
+            <span class="footer-keys">快捷键: 1-4 形态 · M 材质 · SPACE 光波 · Z 纯净模式</span>
+          </footer>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Floating Zen Mode Minimal Bar (Shown only when Zen Mode is active) -->
+  <div class="zen-hud" id="zenHud" aria-hidden="true">
+    <div class="zen-pill-group">
+      <button class="zen-chip active" data-dock-form="0" type="button">01</button>
+      <button class="zen-chip" data-dock-form="1" type="button">02</button>
+      <button class="zen-chip" data-dock-form="2" type="button">03</button>
+      <button class="zen-chip" data-dock-form="3" type="button">04</button>
+      <span class="zen-sep"></span>
+      <button class="dock-swatch swatch-obsidian active" data-dock-theme="obsidian" type="button" aria-label="曜石鎏金"></button>
+      <button class="dock-swatch swatch-titanium" data-dock-theme="titanium" type="button" aria-label="液态钛银"></button>
+      <button class="dock-swatch swatch-amber" data-dock-theme="amber" type="button" aria-label="琥珀琉璃"></button>
+      <button class="dock-swatch swatch-porcelain" data-dock-theme="porcelain" type="button" aria-label="美术馆白瓷"></button>
+      <span class="zen-sep"></span>
+      <button class="zen-exit-btn" id="exitZenBtn" type="button">退出纯净展厅</button>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="engine3d.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>

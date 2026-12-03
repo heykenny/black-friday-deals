@@ -1,465 +1,506 @@
 <!DOCTYPE html>
-<html lang="zh-CN" data-theme="obsidian">
+<html lang="zh-CN" data-theme="pine" data-ui-motion="float">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AETHER · 曜境 — 3D 雕塑空间交互美学</title>
-  <meta name="description" content="AETHER 曜境：实时 WebGL2 光线步进 3D 雕塑、物理材质折射与空间交互体验。" />
+  <title>NOËL ATELIER · 冬日绮梦 — 圣诞交互艺术与动效空间</title>
+  <meta
+    name="description"
+    content="一座沉浸式圣诞交互艺术空间，内置实时动效编排台：自由定制雪花运动轨迹、粒子形态、圣诞树灯效、极光天幕、鼠标星尘交互、圣诞盲盒与许愿天灯。"
+  />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@300;400&family=Noto+Serif+SC:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+SC:wght@300;400;500;600&family=Noto+Serif+SC:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap"
+    rel="stylesheet"
+  />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- Editorial Opening Curtain -->
-  <div class="preloader" id="preloader" aria-hidden="true">
-    <div class="preloader-inner">
-      <div class="preloader-mark">
-        <span class="preloader-sigil"></span>
-        <span class="preloader-brand">AETHER · ATELIER</span>
-      </div>
-      <div class="preloader-bar-wrap">
-        <div class="preloader-bar" id="preloaderBar"></div>
-      </div>
-      <div class="preloader-meta">
-        <span>INITIALIZING SPATIAL OPTICS</span>
-        <span class="preloader-count" id="preloaderCount">00</span>
-      </div>
-    </div>
-  </div>
+  <!-- Live Interactive Canvas Stage -->
+  <canvas id="scene-canvas" aria-label="圣诞雪景与可交互圣诞树画布"></canvas>
+  <div class="grain-overlay" aria-hidden="true"></div>
 
-  <!-- Fixed 3D Viewport Stage (Layer 1: WebGL2 Raymarched PBR Sculpture + Layer 2: Synced 3D Spatial Particles) -->
-  <div class="stage-fixed" id="stageFixed">
-    <canvas id="webglCanvas" aria-label="实时三维雕塑渲染画布"></canvas>
-    <canvas id="overlayCanvas" aria-hidden="true"></canvas>
-    <div class="film-grain" aria-hidden="true"></div>
-    <div class="stage-vignette" aria-hidden="true"></div>
-  </div>
-
-  <!-- Custom Precision Cursor (Pointer Devices) -->
-  <div class="cursor-dot" id="cursorDot" aria-hidden="true"></div>
-  <div class="cursor-ring" id="cursorRing" aria-hidden="true">
-    <span class="cursor-label" id="cursorLabel"></span>
-  </div>
-
-  <!-- Architectural Top Navigation -->
-  <header class="site-header" id="siteHeader">
-    <a href="#hero" class="brand" data-cursor="HOME">
-      <span class="brand-emblem" aria-hidden="true">
-        <svg viewBox="0 0 28 28" width="24" height="24" fill="none">
-          <circle cx="14" cy="14" r="11.5" stroke="currentColor" stroke-width="1" stroke-opacity="0.45" />
-          <ellipse cx="14" cy="14" rx="11.5" ry="4.8" transform="rotate(-32 14 14)" stroke="currentColor" stroke-width="1.2" />
-          <circle cx="14" cy="14" r="2.2" fill="currentColor" />
-        </svg>
-      </span>
+  <!-- Top Navigation Header -->
+  <header class="site-header" id="site-header">
+    <a href="#top" class="brand" aria-label="NOËL ATELIER 首页">
+      <span class="brand-mark" aria-hidden="true">✦</span>
       <span class="brand-text">
-        <span class="brand-name">AETHER</span>
-        <span class="brand-sub">曜境空间实验室</span>
+        <span class="brand-title">Noël Atelier</span>
+        <span class="brand-sub">Winter Motion Studio</span>
       </span>
     </a>
 
-    <nav class="main-nav" aria-label="页面章节导航">
-      <a href="#hero" class="nav-link active" data-section="0">
-        <span class="nav-idx">01</span>
-        <span>序章</span>
-      </a>
-      <a href="#forms" class="nav-link" data-section="1">
-        <span class="nav-idx">02</span>
-        <span>形态</span>
-      </a>
-      <a href="#optics" class="nav-link" data-section="2">
-        <span class="nav-idx">03</span>
-        <span>光学</span>
-      </a>
-      <a href="#gallery" class="nav-link" data-section="3">
-        <span class="nav-idx">04</span>
-        <span>展厅</span>
-      </a>
+    <nav class="header-nav" aria-label="主导航">
+      <a href="#top" class="nav-link">冬夜雪境</a>
+      <a href="#gifts" class="nav-link">盲盒礼遇</a>
+      <a href="#wishes" class="nav-link">许愿天灯</a>
     </nav>
 
     <div class="header-actions">
-      <div class="telemetry-pill" title="实时渲染帧率与三维摄像机方位角">
-        <span class="live-dot"></span>
-        <span class="mono-val" id="fpsReadout">60 FPS</span>
-        <span class="sep">/</span>
-        <span class="mono-val" id="angleReadout">000°</span>
-      </div>
-
-      <button class="icon-pill" id="audioToggle" type="button" aria-pressed="false" data-cursor="SOUND" title="开启或关闭空间环境音景">
-        <span class="audio-bars" aria-hidden="true">
-          <i></i><i></i><i></i>
-        </span>
-        <span class="pill-text" id="audioLabel">声景</span>
+      <button
+        type="button"
+        id="btn-music-toggle"
+        class="btn btn-sm"
+        aria-pressed="false"
+        title="开启或关闭圣诞八音盒旋律"
+      >
+        <span aria-hidden="true">♪</span>
+        <span class="btn-text-hide-sm" id="music-btn-label">八音盒 · 静音</span>
       </button>
-
-      <button class="icon-pill" id="zenToggle" type="button" aria-pressed="false" data-cursor="ZEN" title="隐藏文字，进入全屏沉浸式三维展厅 (快捷键 Z)">
-        <svg viewBox="0 0 18 18" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-          <path d="M2.5 6V2.5H6M12 2.5h3.5V6M15.5 12v3.5H12M6 15.5H2.5V12" />
-        </svg>
-        <span class="pill-text">纯净展厅</span>
+      <button
+        type="button"
+        id="btn-open-studio"
+        class="btn btn-primary btn-sm"
+        aria-controls="motion-studio"
+        aria-expanded="false"
+      >
+        <span aria-hidden="true">✧</span>
+        <span>动效编排台</span>
       </button>
     </div>
   </header>
 
-  <!-- Vertical Chapter Progress Rail -->
-  <aside class="chapter-rail" id="chapterRail" aria-label="章节进度">
-    <div class="rail-track">
-      <div class="rail-fill" id="railFill"></div>
-    </div>
-    <div class="rail-dots">
-      <button class="rail-dot active" data-target="#hero" aria-label="跳转到序章"></button>
-      <button class="rail-dot" data-target="#forms" aria-label="跳转到雕塑形态"></button>
-      <button class="rail-dot" data-target="#optics" aria-label="跳转到材质与光学"></button>
-      <button class="rail-dot" data-target="#gallery" aria-label="跳转到自由展厅"></button>
-    </div>
-    <span class="rail-code" id="railCode">01 / 04</span>
-  </aside>
+  <!-- Main Foreground Content -->
+  <main class="page-shell" id="top">
+    <!-- Hero Stage Section -->
+    <section class="hero-section" aria-label="圣诞主舞台">
+      <div class="hero-copy">
+        <p class="hero-kicker">EDITION 2026 · INTERACTIVE WINTER STAGE</p>
+        <h1 class="hero-title">
+          Merry Christmas
+          <span class="hero-title-sub">冬日绮梦 · 光影与动效交响</span>
+        </h1>
+        <p class="hero-desc">
+          在静谧的北欧松林雪夜中，亲手编排每一片雪花的飘落轨迹、树梢灯串的呼吸节律与指尖划过的星尘光影。点击右侧圣诞树挂上发光彩球，或打开动效编排台定制你的专属冬日氛围。
+        </p>
 
-  <!-- Main Editorial Content Flow -->
-  <main class="content-flow" id="contentFlow">
-    <!-- CHAPTER 01: HERO STAGE -->
-    <section class="section section-hero" id="hero" data-chapter="0">
-      <div class="container hero-grid">
-        <div class="hero-copy">
-          <div class="eyebrow-row reveal-up">
-            <span class="eyebrow-line"></span>
-            <span class="eyebrow-text">COLLECTION 2026 · REAL-TIME WEBGL2 RAYMARCHING</span>
+        <!-- Live Christmas Countdown -->
+        <div class="countdown-strip interactive-surface" id="christmas-countdown" aria-label="圣诞倒计时">
+          <div class="countdown-cell">
+            <span class="countdown-num" id="cd-days">00</span>
+            <span class="countdown-unit">天 DAYS</span>
           </div>
-
-          <h1 class="hero-title">
-            <span class="title-line reveal-up" style="--d: 0.08s">光影塑形，</span>
-            <span class="title-line title-accent reveal-up" style="--d: 0.16s">
-              <em>空间成诗</em>
-            </span>
-          </h1>
-
-          <p class="hero-lead reveal-up" style="--d: 0.24s">
-            以实时光线步进与物理光学着色构筑悬浮三维雕塑。每一次拖拽、凝视与滚动，都在微米级折射与漫反射之间重塑空间质感。
-          </p>
-
-          <div class="hero-cta-row reveal-up" style="--d: 0.32s">
-            <button class="btn-primary magnetic" id="exploreBtn" type="button" data-cursor="EXPLORE">
-              <span class="btn-bg"></span>
-              <span class="btn-label">探索三维形态</span>
-              <svg viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
-                <path d="M4 9h10M9.5 4.5L14 9l-4.5 4.5" stroke-linecap="round" stroke-linejoin="round" />
-              </svg>
-            </button>
-
-            <button class="btn-ghost magnetic" id="enterGalleryBtn" type="button" data-cursor="3D">
-              <span>进入自由展厅</span>
-            </button>
+          <div class="countdown-cell">
+            <span class="countdown-num" id="cd-hours">00</span>
+            <span class="countdown-unit">时 HRS</span>
           </div>
-
-          <!-- Spatial Telemetry Bento Strip -->
-          <div class="hero-metrics reveal-up" style="--d: 0.4s">
-            <div class="metric-card tilt-card" data-cursor="INSPECT">
-              <div class="card-glow"></div>
-              <span class="metric-label">当前雕塑</span>
-              <strong class="metric-value" id="heroFormName">液态莫比乌斯</strong>
-              <span class="metric-sub" id="heroFormCode">FORM 01 · TORUS RIBBON</span>
-            </div>
-
-            <div class="metric-card tilt-card" data-cursor="INSPECT">
-              <div class="card-glow"></div>
-              <span class="metric-label">光学介质</span>
-              <strong class="metric-value" id="heroMaterialName">曜石鎏金</strong>
-              <span class="metric-sub" id="heroIorValue">IOR 1.52 · 3800K STUDIO</span>
-            </div>
-
-            <div class="metric-card tilt-card" data-cursor="DRAG">
-              <div class="card-glow"></div>
-              <span class="metric-label">交互姿态</span>
-              <strong class="metric-value">360° 自由环绕</strong>
-              <span class="metric-sub">拖拽旋转 · 点击激发光波</span>
-            </div>
+          <div class="countdown-cell">
+            <span class="countdown-num" id="cd-mins">00</span>
+            <span class="countdown-unit">分 MIN</span>
+          </div>
+          <div class="countdown-cell">
+            <span class="countdown-num" id="cd-secs">00</span>
+            <span class="countdown-unit">秒 SEC</span>
           </div>
         </div>
 
-        <!-- Right side intentionally kept airy to frame the live 3D sculpture -->
-        <div class="hero-stage-hint" aria-hidden="true">
-          <div class="orbit-badge">
-            <span class="orbit-icon"></span>
-            <span>DRAG TO ORBIT · CLICK TO PULSE</span>
-          </div>
+        <div class="hero-cta-group">
+          <button type="button" id="btn-hero-studio" class="btn btn-primary">
+            <span aria-hidden="true">✦</span>
+            定制动画与动效
+          </button>
+          <button type="button" id="btn-shake-globe" class="btn">
+            <span aria-hidden="true">❄</span>
+            摇一摇水晶球
+          </button>
+          <button type="button" id="btn-launch-firework" class="btn">
+            <span aria-hidden="true">✶</span>
+            点亮夜空烟花
+          </button>
         </div>
       </div>
 
-      <div class="scroll-cue" id="scrollCue">
-        <span class="scroll-cue-text">SCROLL TO MORPH</span>
-        <span class="scroll-cue-line"><i></i></span>
+      <!-- Open Canvas Interaction Zone for the Christmas Tree -->
+      <div class="hero-stage-spacer">
+        <div class="stage-hint" id="stage-hint">
+          <span>交互提示：</span>
+          <strong>点击圣诞树挂彩球 · 点击树顶星许愿 · 点击夜空放烟花</strong>
+        </div>
       </div>
     </section>
 
-    <!-- CHAPTER 02: SCULPTURAL FORMS -->
-    <section class="section section-forms" id="forms" data-chapter="1">
-      <div class="container split-layout">
-        <div class="panel-column">
-          <div class="section-head">
-            <span class="section-kicker">02 / KINETIC MORPHOLOGY</span>
-            <h2 class="section-title">四重雕塑拓扑，<br />无缝实时演进</h2>
-            <p class="section-desc">
-              基于有向距离场（Signed Distance Field）连续混合算法，四种高定工业雕塑形态可在三维空间中以液态张力平滑形变。
+    <!-- Section 2: Interactive Gifts & Configurable UI Motion Showcase -->
+    <section class="content-section reveal-on-scroll" id="gifts" aria-labelledby="gifts-heading">
+      <div class="section-header">
+        <div>
+          <p class="section-kicker">01 · INTERACTIVE GIFTS & UI MOTION</p>
+          <h2 class="section-title" id="gifts-heading">圣诞礼盒与界面动效实验</h2>
+        </div>
+        <p class="section-subtitle">
+          除了画布雪景，你也可以切换下方卡片的 UI 动效风格，并轻点拆开三份定制圣诞盲盒，解锁祝福与树上限定挂饰。
+        </p>
+      </div>
+
+      <!-- Quick UI Card Animation Mode Selector -->
+      <div class="ui-motion-bar interactive-surface" role="group" aria-label="界面卡片动效方式">
+        <span class="ui-motion-label">卡片动效风格：</span>
+        <button type="button" class="pill-choice active" data-ui-mode="float" id="ui-mode-float">轻柔悬浮</button>
+        <button type="button" class="pill-choice" data-ui-mode="breathe" id="ui-mode-breathe">韵律呼吸</button>
+        <button type="button" class="pill-choice" data-ui-mode="shimmer" id="ui-mode-shimmer">鎏金扫光</button>
+        <button type="button" class="pill-choice" data-ui-mode="calm" id="ui-mode-calm">静谧静止</button>
+      </div>
+
+      <div class="gifts-grid">
+        <!-- Gift 1 -->
+        <article
+          class="holiday-card gift-card motion-target interactive-surface tilt-card"
+          id="gift-card-1"
+          data-gift-index="0"
+          tabindex="0"
+          role="button"
+          aria-pressed="false"
+        >
+          <div class="gift-meta">
+            <span>NO. 01 · VELVET</span>
+            <span class="gift-status" id="gift-status-0">未拆封</span>
+          </div>
+          <div class="gift-visual">
+            <div class="gift-reveal-glow" aria-hidden="true"></div>
+            <div class="gift-box-wrap" style="--box-c1: hsl(352, 62%, 44%); --box-c2: hsl(352, 60%, 26%);">
+              <div class="gift-bow"></div>
+              <div class="gift-lid"></div>
+              <div class="gift-body"></div>
+            </div>
+          </div>
+          <div>
+            <h3 class="gift-title" id="gift-title-0">绯红丝绒礼盒</h3>
+            <p class="gift-copy" id="gift-copy-0">
+              里面藏着来自北欧雪夜的第一封冬日手写信，点击拆开丝带查看祝福。
             </p>
+            <span class="gift-action-hint" id="gift-hint-0">点击拆开礼盒 →</span>
           </div>
+        </article>
 
-          <div class="form-selector-list" id="formSelectorList" role="tablist" aria-label="三维雕塑形态选择">
-            <button class="form-item active" type="button" role="tab" aria-selected="true" data-form="0" data-cursor="MORPH">
-              <div class="form-item-top">
-                <span class="form-num">01</span>
-                <div class="form-titles">
-                  <span class="form-cn">液态莫比乌斯</span>
-                  <span class="form-en">OBSIDIAN MÖBIUS</span>
-                </div>
-                <span class="form-arrow">↗</span>
-              </div>
-              <p class="form-brief">连续扭转的三维雕塑环带包裹悬浮核心，随表面微谐波流转出柔滑高光。</p>
-            </button>
-
-            <button class="form-item" type="button" role="tab" aria-selected="false" data-form="1" data-cursor="MORPH">
-              <div class="form-item-top">
-                <span class="form-num">02</span>
-                <div class="form-titles">
-                  <span class="form-cn">棱镜悬浮星核</span>
-                  <span class="form-en">PRISM MONOLITH</span>
-                </div>
-                <span class="form-arrow">↗</span>
-              </div>
-              <p class="form-brief">微倒角多面晶体悬浮于双轴精密钛环之中，在切面间折映细腻光谱色散。</p>
-            </button>
-
-            <button class="form-item" type="button" role="tab" aria-selected="false" data-form="2" data-cursor="MORPH">
-              <div class="form-item-top">
-                <span class="form-num">03</span>
-                <div class="form-titles">
-                  <span class="form-cn">磁流体谐波球</span>
-                  <span class="form-en">FERROFLUID ORB</span>
-                </div>
-                <span class="form-arrow">↗</span>
-              </div>
-              <p class="form-brief">受声学驻波与指针磁场牵引的液态金属球体，环绕卫星液滴可平滑融汇分离。</p>
-            </button>
-
-            <button class="form-item" type="button" role="tab" aria-selected="false" data-form="3" data-cursor="MORPH">
-              <div class="form-item-top">
-                <span class="form-num">04</span>
-                <div class="form-titles">
-                  <span class="form-cn">精密天体陀螺</span>
-                  <span class="form-en">CHRONO GYROSCOPE</span>
-                </div>
-                <span class="form-arrow">↗</span>
-              </div>
-              <p class="form-brief">致敬高级制表双轴陀飞轮架构，三层倒角金属环以黄金比例交错运转。</p>
-            </button>
+        <!-- Gift 2 -->
+        <article
+          class="holiday-card gift-card motion-target interactive-surface tilt-card"
+          id="gift-card-2"
+          data-gift-index="1"
+          tabindex="0"
+          role="button"
+          aria-pressed="false"
+        >
+          <div class="gift-meta">
+            <span>NO. 02 · PINE</span>
+            <span class="gift-status" id="gift-status-1">未拆封</span>
           </div>
-
-          <div class="spec-strip">
-            <div class="spec-cell">
-              <span class="spec-k">CURVATURE</span>
-              <span class="spec-v" id="specCurvature">G² CONTINUOUS</span>
-            </div>
-            <div class="spec-cell">
-              <span class="spec-k">SYMMETRY</span>
-              <span class="spec-v" id="specSymmetry">C₃ TWISTED</span>
-            </div>
-            <div class="spec-cell">
-              <span class="spec-k">SHADING</span>
-              <span class="spec-v" id="specShading">PBR + FRESNEL</span>
+          <div class="gift-visual">
+            <div class="gift-reveal-glow" aria-hidden="true"></div>
+            <div class="gift-box-wrap" style="--box-c1: hsl(160, 46%, 34%); --box-c2: hsl(164, 48%, 18%);">
+              <div class="gift-bow"></div>
+              <div class="gift-lid"></div>
+              <div class="gift-body"></div>
             </div>
           </div>
-        </div>
-
-        <div class="spacer-column" aria-hidden="true"></div>
-      </div>
-    </section>
-
-    <!-- CHAPTER 03: MATERIALS & REAL-TIME OPTICS LAB -->
-    <section class="section section-optics" id="optics" data-chapter="2">
-      <div class="container split-layout split-reversed">
-        <div class="spacer-column" aria-hidden="true"></div>
-
-        <div class="panel-column">
-          <div class="section-head">
-            <span class="section-kicker">03 / MATERIALITY &amp; STUDIO OPTICS</span>
-            <h2 class="section-title">物理材质与<br />实时布光实验室</h2>
-            <p class="section-desc">
-              模拟摄影棚多柔光箱 HDRI 环境反射与菲涅尔色散。切换四大高定材质主题，或微调光学滑块实时雕琢三维光影。
+          <div>
+            <h3 class="gift-title" id="gift-title-1">冷杉鎏金礼盒</h3>
+            <p class="gift-copy" id="gift-copy-1">
+              封存着一段松针、肉桂与烛火交织的平安夜灵感，点击解锁限定彩球。
             </p>
+            <span class="gift-action-hint" id="gift-hint-1">点击拆开礼盒 →</span>
           </div>
+        </article>
 
-          <!-- 4 Curated Luxury Material Cards with 3D Tilt -->
-          <div class="material-grid" id="materialGrid">
-            <button class="material-card tilt-card active" type="button" data-theme-choice="obsidian" data-cursor="APPLY">
-              <div class="card-glow"></div>
-              <div class="swatch-orb swatch-obsidian"></div>
-              <div class="mat-meta">
-                <strong>曜石鎏金</strong>
-                <span>OBSIDIAN GOLD</span>
-              </div>
-              <span class="mat-tag">3800K</span>
-            </button>
-
-            <button class="material-card tilt-card" type="button" data-theme-choice="titanium" data-cursor="APPLY">
-              <div class="card-glow"></div>
-              <div class="swatch-orb swatch-titanium"></div>
-              <div class="mat-meta">
-                <strong>液态钛银</strong>
-                <span>LIQUID TITANIUM</span>
-              </div>
-              <span class="mat-tag">6500K</span>
-            </button>
-
-            <button class="material-card tilt-card" type="button" data-theme-choice="amber" data-cursor="APPLY">
-              <div class="card-glow"></div>
-              <div class="swatch-orb swatch-amber"></div>
-              <div class="mat-meta">
-                <strong>琥珀琉璃</strong>
-                <span>SMOKED AMBER</span>
-              </div>
-              <span class="mat-tag">2700K</span>
-            </button>
-
-            <button class="material-card tilt-card" type="button" data-theme-choice="porcelain" data-cursor="APPLY">
-              <div class="card-glow"></div>
-              <div class="swatch-orb swatch-porcelain"></div>
-              <div class="mat-meta">
-                <strong>美术馆白瓷</strong>
-                <span>GALLERY PORCELAIN</span>
-              </div>
-              <span class="mat-tag">LIGHT</span>
-            </button>
+        <!-- Gift 3 -->
+        <article
+          class="holiday-card gift-card motion-target interactive-surface tilt-card"
+          id="gift-card-3"
+          data-gift-index="2"
+          tabindex="0"
+          role="button"
+          aria-pressed="false"
+        >
+          <div class="gift-meta">
+            <span>NO. 03 · AURORA</span>
+            <span class="gift-status" id="gift-status-2">未拆封</span>
           </div>
-
-          <!-- Precision Tactile Studio Console -->
-          <div class="optics-console tilt-card">
-            <div class="card-glow"></div>
-            <div class="console-header">
-              <span class="console-title">OPTICS STUDIO DECK</span>
-              <button class="console-reset" id="resetOpticsBtn" type="button" data-cursor="RESET">恢复默认参数</button>
-            </div>
-
-            <div class="slider-group">
-              <div class="slider-row">
-                <label for="sliderSheen">镜面光泽度 <small>SPECULAR SHEEN</small></label>
-                <span class="slider-val" id="valSheen">82%</span>
-              </div>
-              <input id="sliderSheen" class="lux-range" type="range" min="15" max="100" value="82" />
-            </div>
-
-            <div class="slider-group">
-              <div class="slider-row">
-                <label for="sliderDispersion">棱镜色散强度 <small>CHROMATIC DISPERSION</small></label>
-                <span class="slider-val" id="valDispersion">58%</span>
-              </div>
-              <input id="sliderDispersion" class="lux-range" type="range" min="0" max="100" value="58" />
-            </div>
-
-            <div class="slider-group">
-              <div class="slider-row">
-                <label for="sliderEnergy">形态谐波张力 <small>HARMONIC ENERGY</small></label>
-                <span class="slider-val" id="valEnergy">48%</span>
-              </div>
-              <input id="sliderEnergy" class="lux-range" type="range" min="0" max="100" value="48" />
-            </div>
-
-            <div class="slider-group">
-              <div class="slider-row">
-                <label for="sliderTempo">动力学转速 <small>KINETIC TEMPO</small></label>
-                <span class="slider-val" id="valTempo">45%</span>
-              </div>
-              <input id="sliderTempo" class="lux-range" type="range" min="0" max="100" value="45" />
+          <div class="gift-visual">
+            <div class="gift-reveal-glow" aria-hidden="true"></div>
+            <div class="gift-box-wrap" style="--box-c1: hsl(204, 52%, 40%); --box-c2: hsl(210, 54%, 22%);">
+              <div class="gift-bow"></div>
+              <div class="gift-lid"></div>
+              <div class="gift-body"></div>
             </div>
           </div>
+          <div>
+            <h3 class="gift-title" id="gift-title-2">极光星辰礼盒</h3>
+            <p class="gift-copy" id="gift-copy-2">
+              开启属于 2026 岁末的幸运彩蛋，并在背景夜空中绽放专属星火。
+            </p>
+            <span class="gift-action-hint" id="gift-hint-2">点击拆开礼盒 →</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Section 3: Interactive Wish Lanterns -->
+    <section class="content-section reveal-on-scroll" id="wishes" aria-labelledby="wishes-heading">
+      <div class="section-header">
+        <div>
+          <p class="section-kicker">02 · SKY WISH LANTERNS</p>
+          <h2 class="section-title" id="wishes-heading">放飞你的圣诞许愿天灯</h2>
+        </div>
+        <p class="section-subtitle">
+          写下这个冬天的心愿并选择灯火色泽，一盏温暖的天灯会即刻从画布底部缓缓升向星空。
+        </p>
+      </div>
+
+      <div class="wish-layout">
+        <form class="holiday-card wish-form interactive-surface tilt-card" id="wish-form">
+          <div class="field-group">
+            <label for="wish-author" class="field-label">署名（可选）</label>
+            <input
+              type="text"
+              id="wish-author"
+              class="text-input"
+              maxlength="24"
+              placeholder="例如：冬夜旅人"
+            />
+          </div>
+
+          <div class="field-group">
+            <label for="wish-message" class="field-label">圣诞心愿</label>
+            <textarea
+              id="wish-message"
+              class="text-area"
+              maxlength="120"
+              required
+              placeholder="愿新的一年平安喜乐、灵感常伴，所盼皆如期而至……"
+            ></textarea>
+          </div>
+
+          <div class="field-group">
+            <span class="field-label">选择天灯光色</span>
+            <div class="lantern-swatches" id="lantern-swatches" role="radiogroup" aria-label="天灯颜色">
+              <button
+                type="button"
+                class="swatch-btn active"
+                data-color="#f5c678"
+                style="background: radial-gradient(circle at 35% 35%, #fff0c7, #e4a94f);"
+                aria-label="暖香槟金"
+              ></button>
+              <button
+                type="button"
+                class="swatch-btn"
+                data-color="#f0786c"
+                style="background: radial-gradient(circle at 35% 35%, #ffc7bf, #d9524c);"
+                aria-label="壁炉绯红"
+              ></button>
+              <button
+                type="button"
+                class="swatch-btn"
+                data-color="#7ce6d2"
+                style="background: radial-gradient(circle at 35% 35%, #d6fff6, #42b8a3);"
+                aria-label="极光冰青"
+              ></button>
+              <button
+                type="button"
+                class="swatch-btn"
+                data-color="#f6e6c8"
+                style="background: radial-gradient(circle at 35% 35%, #ffffff, #d9c59e);"
+                aria-label="初雪象牙白"
+              ></button>
+            </div>
+          </div>
+
+          <button type="submit" id="btn-submit-wish" class="btn btn-primary">
+            <span aria-hidden="true">✦</span>
+            放飞圣诞许愿灯
+          </button>
+        </form>
+
+        <div class="wish-list interactive-surface" id="wish-list" aria-live="polite">
+          <!-- Populated dynamically by app.js -->
         </div>
       </div>
     </section>
 
-    <!-- CHAPTER 04: FULL INTERACTIVE GALLERY -->
-    <section class="section section-gallery" id="gallery" data-chapter="3">
-      <div class="container gallery-layout">
-        <div class="gallery-header">
-          <span class="section-kicker">04 / INTERACTIVE SANCTUARY</span>
-          <h2 class="gallery-title">自由交互展厅</h2>
-          <p class="gallery-sub">拖拽任意视角细赏光影折变 · 点击雕塑激发能量涟漪 · 一键定格高清艺术静帧</p>
-        </div>
-
-        <div class="gallery-bottom">
-          <!-- Floating Precision Studio Dock -->
-          <div class="studio-dock" id="studioDock" role="toolbar" aria-label="展厅快捷控制栏">
-            <div class="dock-segment" aria-label="快捷切换形态">
-              <button class="dock-chip active" data-dock-form="0" type="button">01 莫比乌斯</button>
-              <button class="dock-chip" data-dock-form="1" type="button">02 棱镜星核</button>
-              <button class="dock-chip" data-dock-form="2" type="button">03 磁流体</button>
-              <button class="dock-chip" data-dock-form="3" type="button">04 陀螺仪</button>
-            </div>
-
-            <div class="dock-divider" aria-hidden="true"></div>
-
-            <div class="dock-swatches" aria-label="快捷切换材质">
-              <button class="dock-swatch swatch-obsidian active" data-dock-theme="obsidian" type="button" title="曜石鎏金" aria-label="曜石鎏金"></button>
-              <button class="dock-swatch swatch-titanium" data-dock-theme="titanium" type="button" title="液态钛银" aria-label="液态钛银"></button>
-              <button class="dock-swatch swatch-amber" data-dock-theme="amber" type="button" title="琥珀琉璃" aria-label="琥珀琉璃"></button>
-              <button class="dock-swatch swatch-porcelain" data-dock-theme="porcelain" type="button" title="美术馆白瓷" aria-label="美术馆白瓷"></button>
-            </div>
-
-            <div class="dock-divider" aria-hidden="true"></div>
-
-            <div class="dock-actions">
-              <button class="dock-icon-btn active" id="autoOrbitBtn" type="button" title="开启或暂停自动缓慢旋转">
-                <svg viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4">
-                  <path d="M14.5 9a5.5 5.5 0 1 1-1.6-3.9M14.5 3.5v2.2h-2.2" stroke-linecap="round" stroke-linejoin="round" />
-                </svg>
-                <span>自转</span>
-              </button>
-
-              <button class="dock-icon-btn" id="pulseBtn" type="button" title="激发三维光波脉冲 (快捷键 Space)">
-                <svg viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4">
-                  <circle cx="9" cy="9" r="2.5" />
-                  <circle cx="9" cy="9" r="6.5" stroke-dasharray="2.5 2.5" />
-                </svg>
-                <span>光波</span>
-              </button>
-
-              <button class="dock-icon-btn" id="snapshotBtn" type="button" title="导出当前三维雕塑高清 PNG 静帧">
-                <svg viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4">
-                  <path d="M3 6.2A1.7 1.7 0 0 1 4.7 4.5h1.5l1-1.5h3.6l1 1.5h1.5A1.7 1.7 0 0 1 15 6.2v6.6a1.7 1.7 0 0 1-1.7 1.7H4.7A1.7 1.7 0 0 1 3 12.8V6.2Z" />
-                  <circle cx="9" cy="9.5" r="2.4" />
-                </svg>
-                <span>定格</span>
-              </button>
-            </div>
-          </div>
-
-          <footer class="site-footer">
-            <span>AETHER SPATIAL DESIGN ATELIER · ZERO-DEPENDENCY WEBGL2 PBR</span>
-            <span class="footer-keys">快捷键: 1-4 形态 · M 材质 · SPACE 光波 · Z 纯净模式</span>
-          </footer>
-        </div>
+    <footer class="site-footer interactive-surface">
+      <span>NOËL ATELIER · 2026 Interactive Christmas Motion Experience</span>
+      <div class="footer-links">
+        <a href="#top">回到顶部</a>
+        <a href="#gifts">圣诞礼盒</a>
+        <a href="#wishes">许愿天灯</a>
+        <a href="javascript:void(0)" id="footer-open-studio">打开动效编排台</a>
       </div>
-    </section>
+    </footer>
   </main>
 
-  <!-- Floating Zen Mode Minimal Bar (Shown only when Zen Mode is active) -->
-  <div class="zen-hud" id="zenHud" aria-hidden="true">
-    <div class="zen-pill-group">
-      <button class="zen-chip active" data-dock-form="0" type="button">01</button>
-      <button class="zen-chip" data-dock-form="1" type="button">02</button>
-      <button class="zen-chip" data-dock-form="2" type="button">03</button>
-      <button class="zen-chip" data-dock-form="3" type="button">04</button>
-      <span class="zen-sep"></span>
-      <button class="dock-swatch swatch-obsidian active" data-dock-theme="obsidian" type="button" aria-label="曜石鎏金"></button>
-      <button class="dock-swatch swatch-titanium" data-dock-theme="titanium" type="button" aria-label="液态钛银"></button>
-      <button class="dock-swatch swatch-amber" data-dock-theme="amber" type="button" aria-label="琥珀琉璃"></button>
-      <button class="dock-swatch swatch-porcelain" data-dock-theme="porcelain" type="button" aria-label="美术馆白瓷"></button>
-      <span class="zen-sep"></span>
-      <button class="zen-exit-btn" id="exitZenBtn" type="button">退出纯净展厅</button>
-    </div>
+  <!-- Quick Floating Motion Preset Dock -->
+  <div class="quick-preset-dock" role="toolbar" aria-label="快捷动效场景预设">
+    <button type="button" class="dock-preset-btn active" data-preset="silent" id="preset-silent">静夜初雪</button>
+    <button type="button" class="dock-preset-btn" data-preset="blizzard" id="preset-blizzard">暴风雪夜</button>
+    <button type="button" class="dock-preset-btn" data-preset="gala" id="preset-gala">鎏金盛宴</button>
+    <button type="button" class="dock-preset-btn" data-preset="aurora" id="preset-aurora">极光幻境</button>
+    <span class="dock-divider" aria-hidden="true"></span>
+    <button type="button" class="dock-preset-btn" id="dock-open-studio">自定义参数 ⚙</button>
   </div>
 
-  <!-- Toast Notification -->
+  <!-- Motion & Animation Studio Drawer (动效编排台) -->
+  <aside
+    class="studio-drawer"
+    id="motion-studio"
+    aria-label="动效编排台"
+    aria-hidden="true"
+  >
+    <div class="studio-header">
+      <div>
+        <h2 class="studio-title">动效编排台</h2>
+        <p class="studio-subtitle">实时定制运动方式、粒子形态与氛围光效</p>
+      </div>
+      <button type="button" class="studio-close" id="btn-close-studio" aria-label="关闭动效编排台">✕</button>
+    </div>
+
+    <div class="studio-body">
+      <!-- Theme Selection -->
+      <div class="control-group">
+        <p class="control-group-title">01 · 色彩氛围主题</p>
+        <div class="segmented-grid cols-3" id="ctrl-theme">
+          <button type="button" class="seg-btn active" data-value="pine">静谧松林</button>
+          <button type="button" class="seg-btn" data-value="fireside">壁炉暖红</button>
+          <button type="button" class="seg-btn" data-value="frost">极光冰霜</button>
+        </div>
+      </div>
+
+      <!-- Particle Motion Path -->
+      <div class="control-group">
+        <p class="control-group-title">02 · 粒子运动方式（怎么动）</p>
+        <div class="segmented-grid" id="ctrl-motion-path">
+          <button type="button" class="seg-btn active" data-value="drift">自由轻飘</button>
+          <button type="button" class="seg-btn" data-value="wind">微风斜吹</button>
+          <button type="button" class="seg-btn" data-value="vortex">旋涡回旋</button>
+          <button type="button" class="seg-btn" data-value="rise">逆流升空</button>
+        </div>
+      </div>
+
+      <!-- Particle Shape -->
+      <div class="control-group">
+        <p class="control-group-title">03 · 飘落粒子形态</p>
+        <div class="segmented-grid" id="ctrl-particle-style">
+          <button type="button" class="seg-btn active" data-value="snowflake">雪花晶簇</button>
+          <button type="button" class="seg-btn" data-value="bokeh">柔焦光斑</button>
+          <button type="button" class="seg-btn" data-value="stardust">星尘微光</button>
+          <button type="button" class="seg-btn" data-value="goldleaf">漂浮金箔</button>
+        </div>
+      </div>
+
+      <!-- Tree Fairy Lights Choreography -->
+      <div class="control-group">
+        <p class="control-group-title">04 · 圣诞树灯串动效</p>
+        <div class="segmented-grid cols-3" id="ctrl-tree-lights">
+          <button type="button" class="seg-btn active" data-value="twinkle">呼吸闪烁</button>
+          <button type="button" class="seg-btn" data-value="spiral">螺旋流光</button>
+          <button type="button" class="seg-btn" data-value="aurora">极光律动</button>
+          <button type="button" class="seg-btn" data-value="chase">星火跃动</button>
+          <button type="button" class="seg-btn" data-value="pulse">心跳暖光</button>
+          <button type="button" class="seg-btn" data-value="candle">静谧烛火</button>
+        </div>
+      </div>
+
+      <!-- Cursor Interactive Effect -->
+      <div class="control-group">
+        <p class="control-group-title">05 · 鼠标 / 触控交互动效</p>
+        <div class="segmented-grid" id="ctrl-cursor-fx">
+          <button type="button" class="seg-btn active" data-value="trail">星尘拖尾</button>
+          <button type="button" class="seg-btn" data-value="repel">风力拨雪</button>
+          <button type="button" class="seg-btn" data-value="ripple">光晕涟漪</button>
+          <button type="button" class="seg-btn" data-value="off">关闭交互</button>
+        </div>
+      </div>
+
+      <!-- Sliders -->
+      <div class="control-group">
+        <p class="control-group-title">06 · 物理与速度微调</p>
+
+        <div class="slider-row">
+          <div class="slider-meta">
+            <label for="slider-density">粒子密度</label>
+            <span class="slider-val" id="val-density">130</span>
+          </div>
+          <input type="range" id="slider-density" class="studio-range" min="25" max="260" step="5" value="130" />
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-meta">
+            <label for="slider-speed">动画速度倍率</label>
+            <span class="slider-val" id="val-speed">1.0x</span>
+          </div>
+          <input type="range" id="slider-speed" class="studio-range" min="0.2" max="2.5" step="0.1" value="1.0" />
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-meta">
+            <label for="slider-wind">风力方向与强度</label>
+            <span class="slider-val" id="val-wind">+1.5</span>
+          </div>
+          <input type="range" id="slider-wind" class="studio-range" min="-10" max="10" step="0.5" value="1.5" />
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-meta">
+            <label for="slider-turbulence">摆动幅度 / 湍流</label>
+            <span class="slider-val" id="val-turbulence">45%</span>
+          </div>
+          <input type="range" id="slider-turbulence" class="studio-range" min="0" max="100" step="5" value="45" />
+        </div>
+
+        <div class="slider-row">
+          <div class="slider-meta">
+            <label for="slider-glow">辉光强度</label>
+            <span class="slider-val" id="val-glow">65%</span>
+          </div>
+          <input type="range" id="slider-glow" class="studio-range" min="0" max="100" step="5" value="65" />
+        </div>
+      </div>
+
+      <!-- Visual Toggles -->
+      <div class="control-group">
+        <p class="control-group-title">07 · 氛围图层与 3D 动效开关</p>
+
+        <label class="toggle-row">
+          <span>极光天幕流动</span>
+          <span class="switch">
+            <input type="checkbox" id="toggle-aurora" checked />
+            <span class="switch-track"></span>
+          </span>
+        </label>
+
+        <label class="toggle-row">
+          <span>圣诞树随风摇曳</span>
+          <span class="switch">
+            <input type="checkbox" id="toggle-tree-sway" checked />
+            <span class="switch-track"></span>
+          </span>
+        </label>
+
+        <label class="toggle-row">
+          <span>自动节日烟花</span>
+          <span class="switch">
+            <input type="checkbox" id="toggle-fireworks" />
+            <span class="switch-track"></span>
+          </span>
+        </label>
+
+        <label class="toggle-row">
+          <span>卡片 3D 视差倾斜</span>
+          <span class="switch">
+            <input type="checkbox" id="toggle-tilt" checked />
+            <span class="switch-track"></span>
+          </span>
+        </label>
+      </div>
+    </div>
+
+    <div class="studio-footer">
+      <button type="button" id="btn-copy-config" class="btn btn-sm">复制动效配置</button>
+      <button type="button" id="btn-reset-config" class="btn btn-sm">恢复默认</button>
+    </div>
+  </aside>
+
+  <!-- Toast Feedback -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="engine3d.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
